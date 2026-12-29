@@ -75,6 +75,7 @@ namespace RaizkinOptimizer
             AddT("Вернуть приоритет","Restore priority","Повернути пріоритет");
             AddT("Приоритет изменён","Priority changed","Пріоритет змінено");
             AddT("Приоритет восстановлен","Priority restored","Пріоритет відновлено");
+            AddT("Выбранный процесс уже завершился. Обнови список и выбери его снова.","The selected process has exited. Refresh the list and select it again.","Вибраний процес уже завершився. Оновіть список і виберіть його знову.");
             AddT("Обновить","Refresh","Оновити");
             AddT("Открыть Xbox Game Bar","Open Xbox Game Bar","Відкрити Xbox Game Bar");
             AddT("Плавность","Smoothness","Плавність");
@@ -346,10 +347,10 @@ namespace RaizkinOptimizer
         void SetGamePriority()
         {
             var target=gamePicker==null?null:gamePicker.SelectedItem as GameTarget;
-            if(target==null)throw new InvalidOperationException(T("Процесс выбранной игры не найден. Запусти игру или проверь путь процесса."));
+            if(target==null)throw new InvalidOperationException(T("Выбранный процесс уже завершился. Обнови список и выбери его снова."));
             using(var process=Process.GetProcessById(target.Id))
             {
-                if(process.StartTime.Ticks!=target.Started)throw new InvalidOperationException(T("Процесс выбранной игры не найден. Запусти игру или проверь путь процесса."));
+                if(process.StartTime.Ticks!=target.Started)throw new InvalidOperationException(T("Выбранный процесс уже завершился. Обнови список и выбери его снова."));
                 var old=process.PriorityClass;
                 if(old==ProcessPriorityClass.High||old==ProcessPriorityClass.RealTime)return;
                 bool added=!priorityBackups.ContainsKey(target.Id);

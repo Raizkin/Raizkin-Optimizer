@@ -60,16 +60,15 @@ namespace RaizkinOptimizer
         readonly Dictionary<string,System.Windows.Shapes.Path> navIcons = new Dictionary<string,System.Windows.Shapes.Path>();
         readonly Dictionary<string,string[]> translations = new Dictionary<string,string[]>();
         Button languageButton;
-        TextBlock newBadgeLabel;
         TextBlock profileSubtitle;
-        readonly string[] categories = { "Все", "Общее", "Внешний вид", "Производительность", "Приватность", "Игры", "Сеть", "Видеокарта" };
+        readonly string[] categories = { "Все", "Игры", "Видеокарта" };
         string selectedCategory = "Все", currentPage = "Панель", theme = "Тёмная", language="RU";
         readonly List<Tweak> tweaks = new List<Tweak>();
         readonly string gameDvr = @"Software\Microsoft\Windows\CurrentVersion\GameDVR";
         readonly string gameConfig = @"Software\Microsoft\Windows\CurrentVersion\GameConfigStore";
         const string Ultimate = "e9a42b02-d5df-448d-aa00-03f14749eb61";
 
-        sealed class Tweak { public string Name, Description, Category, UnavailableReason, ActionLabel, RestartNote; public Func<bool> Read; public Action<bool> Write; public Action RunAction; public bool Ready, ActionAvailable, ActionIsShortcut, RequiresRestart, RequiresExplorerRestart; }
+        sealed class Tweak { public string Name, Description, Category, UnavailableReason, RestartNote; public Func<bool> Read; public Action<bool> Write; public bool Ready, RequiresRestart; }
         static Brush B(string hex) { return (Brush)new BrushConverter().ConvertFromString(hex); }
 
         public MainWindow()
@@ -89,8 +88,10 @@ namespace RaizkinOptimizer
         {
             AddUtilityTranslations();
             AddT("Локальная версия","Local edition","Локальна версія");
-            AddT("Панель","Dashboard","Панель"); AddT("Твики","Tweaks","Твіки"); AddT("Утилиты","Utilities","Утиліти"); AddT("Очистка","Cleanup","Очищення"); AddT("Точки восстановления","Restore Points","Точки відновлення"); AddT("DNS-менеджер","DNS Manager","DNS-менеджер"); AddT("Настройки","Settings","Налаштування"); AddT("Разное (Premium)","Miscellaneous (Premium)","Різне (Premium)"); AddT("Spoofer (Premium)","Spoofer (Premium)","Spoofer (Premium)"); AddT("Новое","New","Нове");
+            AddT("Панель","Dashboard","Панель"); AddT("Твики","Tweaks","Твіки"); AddT("Питание","Power","Живлення"); AddT("Утилиты","Utilities","Утиліти"); AddT("Очистка","Cleanup","Очищення"); AddT("Точки восстановления","Restore Points","Точки відновлення"); AddT("DNS-менеджер","DNS Manager","DNS-менеджер"); AddT("Настройки","Settings","Налаштування"); AddT("Разное (Premium)","Miscellaneous (Premium)","Різне (Premium)"); AddT("Spoofer (Premium)","Spoofer (Premium)","Spoofer (Premium)"); AddT("Новое","New","Нове");
             AddT("Все","All","Усі"); AddT("Общее","General","Загальне"); AddT("Внешний вид","Appearance","Зовнішній вигляд"); AddT("Производительность","Performance","Продуктивність"); AddT("Приватность","Privacy","Приватність"); AddT("Игры","Games","Ігри"); AddT("Сеть","Network","Мережа"); AddT("Видеокарта","GPU","Відеокарта");
+            AddT("Действующие настройки","Available controls","Доступні налаштування");
+            AddT("Выбери режим питания Windows. Максимальная производительность может увеличить энергопотребление и не гарантирует больше FPS.","Choose a Windows power plan. Maximum performance can use more power and does not guarantee higher FPS.","Виберіть план живлення Windows. Максимальна продуктивність може збільшити споживання енергії та не гарантує більше FPS.");
             AddT("Отключить запись Xbox Game Bar","Disable Xbox Game Bar recording","Вимкнути запис Xbox Game Bar"); AddT("Выключает запись игровых клипов для текущего пользователя.","Turns off game clip recording for the current user.","Вимикає запис ігрових кліпів для поточного користувача.");
             AddT("Удалить Xbox Game Bar","Remove Xbox Game Bar","Видалити Xbox Game Bar");
             AddT("Удаляет Xbox Game Bar для текущего пользователя. Для установки открой Microsoft Store.","Removes Xbox Game Bar for the current user. Open Microsoft Store to reinstall it.","Видаляє Xbox Game Bar для поточного користувача. Для встановлення відкрийте Microsoft Store.");
@@ -169,13 +170,12 @@ namespace RaizkinOptimizer
             titleDrag.MouseLeftButtonDown += (s,e)=>{if(e.ClickCount==2)WindowState=WindowState==WindowState.Maximized?WindowState.Normal:WindowState.Maximized;else DragMove();}; topbar.Children.Add(titleDrag);
             var sidebar = new DockPanel { Background = Side, Margin = new Thickness(0), LastChildFill=true }; Grid.SetColumn(sidebar, 0); Grid.SetRow(sidebar,1); shell.Children.Add(sidebar);
             var nav = new StackPanel{Margin=new Thickness(0,2,0,0)}; sidebar.Children.Add(nav);
-            string[][] links = { new[]{"⌂", "Панель"}, new[]{"⚒", "Твики"}, new[]{"▣", "Производительность"}, new[]{"⬡", "Утилиты"}, new[]{"♧", "Очистка"}, new[]{"▱", "Точки восстановления"}, new[]{"▤", "DNS-менеджер"}, new[]{"⚙", "Настройки"} };
+            string[][] links = { new[]{"⌂", "Панель"}, new[]{"⚒", "Твики"}, new[]{"▣", "Производительность"}, new[]{"▣", "Питание"}, new[]{"♧", "Очистка"}, new[]{"▱", "Точки восстановления"}, new[]{"▤", "DNS-менеджер"}, new[]{"⚙", "Настройки"} };
             foreach (var item in links)
             {
                 var name = item[1]; var row = new StackPanel { Orientation=Orientation.Horizontal, VerticalAlignment=VerticalAlignment.Center };
                 var navIcon=IconPath(name,Muted,19);navIcon.Margin=new Thickness(0,0,12,0);row.Children.Add(navIcon);navIcons[name]=navIcon;
                 var navText=new TextBlock { Text=T(name), FontSize=13, Foreground=Muted, VerticalAlignment=VerticalAlignment.Center, TextWrapping=TextWrapping.Wrap };row.Children.Add(navText);navLabels[name]=navText;
-                if(name=="Утилиты"){newBadgeLabel=new TextBlock{Text=T("Новое"),FontSize=10,Foreground=Bg};row.Children.Add(new Border { Background=Accent, CornerRadius=new CornerRadius(10), Padding=new Thickness(7,2,7,2), Margin=new Thickness(7,0,0,0), Child=newBadgeLabel });}
                 var button = new Button { Content = row, HorizontalContentAlignment = HorizontalAlignment.Left, Padding = new Thickness(14, 12, 8, 12), Margin = new Thickness(10, 2, 10, 2), Background = Brushes.Transparent, Foreground = Muted, BorderThickness = new Thickness(0), FontSize = 14 };
                 button.FocusVisualStyle=null;ApplyRoundedButton(button,8);
                 if(!name.Contains("Premium"))navButtons[name]=button;
@@ -202,7 +202,6 @@ namespace RaizkinOptimizer
             language=code;
             try{RegStringSet(@"Software\NorthstarOptimizer\Preferences","Language",code);}catch{}
             UpdateLanguageButton();if(profileSubtitle!=null)profileSubtitle.Text=T("Локальная версия");
-            if(newBadgeLabel!=null)newBadgeLabel.Text=T("Новое");
             foreach(var label in navLabels)label.Value.Text=T(label.Key);ShowPage(currentPage);
         }
         void ApplyScrollbarTheme(ScrollViewer viewer)
@@ -213,156 +212,44 @@ namespace RaizkinOptimizer
 
         void BuildTweaks()
         {
-            tweaks.Add(new Tweak { Name="Отключить запись Xbox Game Bar", Description="Выключает запись игровых клипов для текущего пользователя.", Category="Игры", Ready=true, Read=()=>RegInt(gameDvr,"AppCaptureEnabled",1)==0, Write=v=>{ RegSet(gameDvr,"AppCaptureEnabled",v?0:1); RegSet(gameConfig,"GameDVR_Enabled",v?0:1); } });
-            tweaks.Add(new Tweak { Name="Удалить Xbox Game Bar", Description="Удаляет Xbox Game Bar для текущего пользователя. Для установки открой Microsoft Store.", Category="Игры" });
-            tweaks.Add(new Tweak { Name="Установить Xbox Game Bar", Description="Открывает страницу Xbox Game Bar в Microsoft Store.", Category="Игры" });
-            ConfigureActionTweak("Удалить Xbox Game Bar","Удалить","Удаляет Xbox Game Bar для текущего пользователя. Для установки открой Microsoft Store.",RemoveXboxGameBar,false);
-            ConfigureActionTweak("Установить Xbox Game Bar","Открыть Microsoft Store","Открывает страницу Xbox Game Bar в Microsoft Store.",()=>OpenSettings("ms-windows-store://pdp/?ProductId=9NZKPSTSNW4P"));
-            tweaks.Add(new Tweak { Name="Тёмная тема Windows", Description="Переключает тему приложений Windows между тёмной и светлой.", Category="Внешний вид", Ready=true, Read=()=>RegInt(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize","AppsUseLightTheme",1)==0&&RegInt(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize","SystemUsesLightTheme",1)==0, Write=v=>{RegSet(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize","AppsUseLightTheme",v?0:1);RegSet(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize","SystemUsesLightTheme",v?0:1);BroadcastSettingChange("ImmersiveColorSet");} });
-            tweaks.Add(new Tweak { Name="Панель задач слева", Description="Выравнивает значки панели задач влево (Windows 11).", Category="Внешний вид", Ready=true, RequiresExplorerRestart=true, Read=()=>RegInt(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced","TaskbarAl",1)==0, Write=v=>RegSet(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced","TaskbarAl",v?0:1) });
-            tweaks.Add(new Tweak { Name="24-часовой формат", Description="Показывает время в формате 24 часа для текущего пользователя.", Category="Общее", Ready=true, Read=()=>Is24HourTime(), Write=v=>SetClockFormat(v) });
-            foreach (var x in new[]{
-                new[]{"Максимальная производительность","Включает план Ultimate Performance Windows.","Производительность"},
-                new[]{"Подробный BSOD","Показывает дополнительную информацию на синем экране.","Общее"},
-                new[]{"Отключить фоновые приложения Store","Запрещает приложениям Store работать в фоне.","Приватность"},
-                new[]{"Отключить Copilot","Отключает Microsoft Copilot в Windows.","Приватность"},
-                new[]{"Отключить быстрый запуск","Изменяет быстрый запуск Windows.","Производительность"},
-                new[]{"Отключить гибернацию","Управляет режимом гибернации Windows.","Производительность"},
-                new[]{"Отключить отслеживание","Настройка доступа к местоположению.","Приватность"},
-                new[]{"Отключить подсказки","Убирает подсказки Windows с экрана блокировки.","Приватность"},
-                new[]{"Отключить ускорение мыши","Изменяет ускорение указателя мыши.","Игры"},
-                new[]{"Отключить WiFi Sense","Управляет функцией общего доступа Wi-Fi.","Сеть"},
-                new[]{"Завершить задачу в меню","Добавляет завершение задачи в контекстное меню.","Внешний вид"},
-                new[]{"Игровой режим","Включает игровой режим Windows.","Игры"},
-                new[]{"Включить HAGS","Включает аппаратное ускорение GPU.","Видеокарта"},
-                new[]{"Оптимизация оконных игр","Включает системную оптимизацию игр DirectX 10/11 в окне и без рамки. После изменения перезапусти игру.","Игры"},
-                new[]{"Скрыть виджеты","Скрывает кнопку виджетов на панели задач.","Внешний вид"},
-                new[]{"Убрать задержку меню","Убирает задержку открытия меню.","Внешний вид"},
-                new[]{"Оптимизация сети","Оптимизирует настройки сети.","Сеть"},
-                new[]{"Оптимизация NVIDIA","Настраивает параметры видеокарты NVIDIA.","Видеокарта"},
-                new[]{"Удалить игровые приложения","Удаление предустановленных игр.","Игры"},
-                new[]{"Удалить интеграцию Bing","Убирает Bing из поиска Windows.","Приватность"},
-                new[]{"Удалить OneDrive","Удаляет интеграцию OneDrive.","Общее"},
-                new[]{"Старое контекстное меню","Возвращает контекстное меню Windows 10.","Внешний вид"},
-                new[]{"PowerShell 7 по умолчанию","Устанавливает PowerShell 7 как оболочку по умолчанию.","Общее"},
-                new[]{"Службы в ручной режим","Переводит выбранные службы в ручной запуск.","Производительность"},
-                new[]{"Время UTC","Устанавливает отображение времени в UTC.","Общее"},
-                new[]{"Приоритет процессов","Настраивает приоритет процессов Win32.","Производительность"},
-                new[]{"Показывать секунды","Показывает секунды рядом с часами панели задач.","Внешний вид"}
-            }) tweaks.Add(new Tweak { Name=x[0], Description=x[1], Category=x[2], Ready=false });
-
-            ConfigureTweak("Максимальная производительность",()=>IsUltimatePlanActive(),v=>ActivatePowerPlan(v?"Ultimate Performance":"Balanced"));
-            ConfigureTweak("Подробный BSOD",()=>MachineInt(@"SYSTEM\CurrentControlSet\Control\CrashControl","DisplayParameters",0)!=0,v=>SetMachineInt(@"SYSTEM\CurrentControlSet\Control\CrashControl","DisplayParameters",v?1:0));
-            ConfigureTweak("Отключить фоновые приложения Store",()=>RegInt(@"Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications","GlobalUserDisabled",0)!=0,v=>RegSet(@"Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications","GlobalUserDisabled",v?1:0));
-            ConfigureTweak("Отключить Copilot",()=>RegInt(@"Software\Policies\Microsoft\Windows\WindowsCopilot","TurnOffWindowsCopilot",0)!=0,v=>RegSet(@"Software\Policies\Microsoft\Windows\WindowsCopilot","TurnOffWindowsCopilot",v?1:0));
-            ConfigureTweak("Отключить быстрый запуск",()=>MachineInt(@"SYSTEM\CurrentControlSet\Control\Session Manager\Power","HiberbootEnabled",1)==0,v=>SetMachineInt(@"SYSTEM\CurrentControlSet\Control\Session Manager\Power","HiberbootEnabled",v?0:1),true);
-            ConfigureTweak("Отключить гибернацию",()=>!File.Exists(Path.Combine(Environment.GetEnvironmentVariable("SystemDrive"),"hiberfil.sys")),v=>RunElevated("powercfg.exe",v?"/hibernate off":"/hibernate on"));
-            ConfigureTweak("Отключить отслеживание",()=>String.Equals(RegString(@"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location","Value","Allow"),"Deny",StringComparison.OrdinalIgnoreCase),v=>RegStringSet(@"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location","Value",v?"Deny":"Allow"));
-            ConfigureTweak("Отключить подсказки",()=>RegInt(@"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager","SoftLandingEnabled",1)==0,v=>{RegSet(@"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager","SoftLandingEnabled",v?0:1);RegSet(@"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager","SubscribedContent-338389Enabled",v?0:1);});
-            ConfigureTweak("Отключить ускорение мыши",()=>RegString(@"Control Panel\Mouse","MouseSpeed","1")=="0",v=>{RegStringSet(@"Control Panel\Mouse","MouseSpeed",v?"0":"1");RegStringSet(@"Control Panel\Mouse","MouseThreshold1",v?"0":"6");RegStringSet(@"Control Panel\Mouse","MouseThreshold2",v?"0":"10");});
-            ConfigureTweak("Отключить WiFi Sense",()=>MachineInt(@"SOFTWARE\Microsoft\WcmSvc\wifinetworkmanager\config","AutoConnectAllowedOEM",1)==0,v=>SetMachineInt(@"SOFTWARE\Microsoft\WcmSvc\wifinetworkmanager\config","AutoConnectAllowedOEM",v?0:1));
-            ConfigureTweak("Завершить задачу в меню",()=>RegInt(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\TaskbarDeveloperSettings","TaskbarEndTask",0)!=0,v=>RegSet(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\TaskbarDeveloperSettings","TaskbarEndTask",v?1:0),false,true);
-            ConfigureTweak("Игровой режим",()=>RegInt(@"Software\Microsoft\GameBar","AutoGameModeEnabled",0)!=0,v=>{RegSet(@"Software\Microsoft\GameBar","AutoGameModeEnabled",v?1:0);RegSet(@"Software\Microsoft\GameBar","AllowAutoGameMode",v?1:0);});
-            ConfigureTweak("Включить HAGS",()=>MachineInt(@"SYSTEM\CurrentControlSet\Control\GraphicsDrivers","HwSchMode",1)==2,v=>SetMachineInt(@"SYSTEM\CurrentControlSet\Control\GraphicsDrivers","HwSchMode",v?2:1),true);
-            ConfigureTweak("Скрыть виджеты",()=>RegInt(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced","TaskbarDa",1)==0,v=>RegSet(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced","TaskbarDa",v?0:1),false,true);
-            ConfigureTweak("Убрать задержку меню",()=>RegString(@"Control Panel\Desktop","MenuShowDelay","400")=="0",v=>{RegStringSet(@"Control Panel\Desktop","MenuShowDelay",v?"0":"400");BroadcastSettingChange(@"Control Panel\Desktop");});
-            ConfigureTweak("Удалить интеграцию Bing",()=>RegInt(@"Software\Microsoft\Windows\CurrentVersion\Search","BingSearchEnabled",1)==0,v=>RegSet(@"Software\Microsoft\Windows\CurrentVersion\Search","BingSearchEnabled",v?0:1));
-            ConfigureTweak("Старое контекстное меню",()=>Registry.CurrentUser.OpenSubKey(@"Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32")!=null,v=>{string key=@"Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}";if(v){using(var sub=Registry.CurrentUser.CreateSubKey(key+"\\InprocServer32")){sub.SetValue("","",RegistryValueKind.String);}}else Registry.CurrentUser.DeleteSubKeyTree(key,false);},false,true);
-            ConfigureTweak("Показывать секунды",()=>RegInt(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced","ShowSecondsInSystemClock",0)!=0,v=>RegSet(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced","ShowSecondsInSystemClock",v?1:0),false,true);
-            ConfigureTweak("Оптимизация оконных игр",()=>IsWindowedGameOptimizationEnabled(),v=>SetWindowedGameOptimization(v));
-            var windowed=tweaks.FirstOrDefault(x=>x.Name=="Оптимизация оконных игр");if(windowed!=null)windowed.RestartNote="Перезапусти игру, чтобы применить изменение.";
-            ConfigureActionTweak("Оптимизация сети","Открыть настройки", "Открывает системные настройки; изменение нужно завершить там.",()=>OpenSettings("ms-settings:network-status"));
-            ConfigureActionTweak("Оптимизация NVIDIA","Открыть NVIDIA Control Panel", "Открывает NVIDIA Control Panel. Сам профиль видеокарты не меняет.",RunNvidiaControlPanel);
-            ConfigureActionTweak("Удалить игровые приложения","Открыть приложения Windows", "Открывает список установленных приложений. Удаление выполняется вручную.",()=>OpenSettings("ms-settings:appsfeatures"));
-            ConfigureActionTweak("Удалить OneDrive","Открыть приложения Windows", "Открывает список установленных приложений. Удаление выполняется вручную.",()=>OpenSettings("ms-settings:appsfeatures"));
-            ConfigureActionTweak("PowerShell 7 по умолчанию","Открыть настройки терминала", "Открывает системные настройки; изменение нужно завершить там.",()=>{try{Process.Start("wt.exe","settings");}catch{OpenSettings("ms-settings:defaultapps");}});
-            ConfigureActionTweak("Службы в ручной режим","Открыть службы Windows", "Открывает службы Windows; режим запуска нужно менять вручную.",()=>Process.Start("services.msc"));
-            ConfigureActionTweak("Время UTC","Открыть настройки даты и времени", "Открывает системные настройки; изменение нужно завершить там.",()=>OpenSettings("ms-settings:dateandtime"));
-            ConfigureActionTweak("Приоритет процессов","Открыть диспетчер задач", "Открывает Диспетчер задач; приоритет нужно выбрать вручную.",()=>Process.Start("taskmgr.exe"));
-            if(String.IsNullOrEmpty(FindNvidiaControlPanel()))MarkActionUnavailable("Оптимизация NVIDIA","NVIDIA Control Panel на этом компьютере не найдена.");
-            AddExtraTweaks();
+            tweaks.Clear();
+            tweaks.Add(new Tweak { Name="Отключить запись Xbox Game Bar", Description="Отключает фоновую запись игровых клипов. Оверлей Game Bar останется доступен.", Category="Игры", Ready=true, Read=()=>RegInt(gameDvr,"AppCaptureEnabled",1)==0, Write=v=>{ RegSet(gameDvr,"AppCaptureEnabled",v?0:1); RegSet(gameConfig,"GameDVR_Enabled",v?0:1); } });
+            tweaks.Add(new Tweak { Name="Игровой режим", Description="Включает игровой режим Windows. Он может ограничить фоновые задачи; прирост зависит от системы.", Category="Игры", Ready=true, Read=()=>RegInt(@"Software\Microsoft\GameBar","AutoGameModeEnabled",0)!=0, Write=v=>{RegSet(@"Software\Microsoft\GameBar","AutoGameModeEnabled",v?1:0);RegSet(@"Software\Microsoft\GameBar","AllowAutoGameMode",v?1:0);} });
+            tweaks.Add(new Tweak { Name="Отключить ускорение мыши", Description="Отключает ускорение указателя Windows для более одинакового движения мыши. Игры с raw input могут не измениться.", Category="Игры", Ready=true, Read=()=>RegString(@"Control Panel\Mouse","MouseSpeed","1")=="0", Write=v=>{RegStringSet(@"Control Panel\Mouse","MouseSpeed",v?"0":"1");RegStringSet(@"Control Panel\Mouse","MouseThreshold1",v?"0":"6");RegStringSet(@"Control Panel\Mouse","MouseThreshold2",v?"0":"10");} });
+            tweaks.Add(new Tweak { Name="Оптимизация оконных игр", Description="Включает оптимизацию совместимых игр DirectX 10/11 в оконном и безрамочном режиме. Перезапусти игру после изменения.", Category="Игры", Ready=true, Read=()=>IsWindowedGameOptimizationEnabled(), Write=v=>SetWindowedGameOptimization(v), RestartNote="Перезапусти игру, чтобы применить изменение." });
+            tweaks.Add(new Tweak { Name="Включить HAGS", Description="Включает аппаратное планирование GPU на совместимом оборудовании. Может не повысить FPS; для применения нужна перезагрузка.", Category="Видеокарта", Ready=true, Read=()=>MachineInt(@"SYSTEM\CurrentControlSet\Control\GraphicsDrivers","HwSchMode",1)==2, Write=v=>SetMachineInt(@"SYSTEM\CurrentControlSet\Control\GraphicsDrivers","HwSchMode",v?2:1), RequiresRestart=true });
             ImproveTweakDescriptions();
             MarkUnsupportedWindowsTweaks();
-            tweaks.RemoveAll(x=>!(x.Ready&&x.Read!=null&&x.Write!=null)&&!(x.ActionAvailable&&x.RunAction!=null));
         }
 
-        void ConfigureTweak(string name,Func<bool> read,Action<bool> write){ConfigureTweak(name,read,write,false,false);}
-        void ConfigureTweak(string name,Func<bool> read,Action<bool> write,bool restart){ConfigureTweak(name,read,write,restart,false);}
-        void ConfigureTweak(string name,Func<bool> read,Action<bool> write,bool restart,bool explorerRestart){var tweak=tweaks.FirstOrDefault(x=>x.Name==name);if(tweak!=null){tweak.Read=read;tweak.Write=write;tweak.Ready=true;tweak.RequiresRestart=restart;tweak.RequiresExplorerRestart=explorerRestart;tweak.UnavailableReason="";}}
-        void ConfigureActionTweak(string name,string label,string description,Action action){ConfigureActionTweak(name,label,description,action,true);}
-        void ConfigureActionTweak(string name,string label,string description,Action action,bool settingsShortcut){var tweak=tweaks.FirstOrDefault(x=>x.Name==name);if(tweak!=null){tweak.ActionAvailable=true;tweak.ActionIsShortcut=settingsShortcut;tweak.ActionLabel=label;tweak.RunAction=action;tweak.Description=description;tweak.UnavailableReason="";}}
-        void MarkActionUnavailable(string name,string reason){var tweak=tweaks.FirstOrDefault(x=>x.Name==name);if(tweak!=null){tweak.ActionAvailable=false;tweak.RunAction=null;tweak.UnavailableReason=reason;}}
-        void RemoveXboxGameBar()
-        {
-            string query=Run("powershell.exe","-NoProfile -NonInteractive -Command \"Get-AppxPackage -Name Microsoft.XboxGamingOverlay -ErrorAction Stop | Select-Object -ExpandProperty PackageFullName\"",true).Trim();
-            if(String.IsNullOrEmpty(query)){Message("Xbox Game Bar не установлен для текущего пользователя.");return;}
-            if(!Confirm("Удалить Xbox Game Bar для текущего пользователя? Запись и оверлей станут недоступны до повторной установки."))return;
-            Run("powershell.exe","-NoProfile -NonInteractive -Command \"Get-AppxPackage -Name Microsoft.XboxGamingOverlay -ErrorAction Stop | Remove-AppxPackage -ErrorAction Stop; if (Get-AppxPackage -Name Microsoft.XboxGamingOverlay -ErrorAction Stop) { exit 1 }\"",true);
-            status.Text=T("Xbox Game Bar удалён.");
-        }
         void MarkUnsupportedWindowsTweaks()
         {
             int build=GetWindowsBuild();
-            if(build<22000)foreach(string name in new[]{"Панель задач слева","Завершить задачу в меню","Скрыть виджеты","Старое контекстное меню","Оптимизация оконных игр"})MarkUnavailable(name,"Нужна Windows 11.");
+            if(build<22000)MarkUnavailable("Оптимизация оконных игр","Нужна Windows 11.");
             if(build<19041)MarkUnavailable("Включить HAGS","Функция недоступна на этой версии Windows.");
         }
         int GetWindowsBuild(){try{using(var key=Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion")){int build;if(key!=null&&Int32.TryParse(Convert.ToString(key.GetValue("CurrentBuildNumber","0")),out build))return build;}}catch{}return Environment.OSVersion.Version.Build;}
         void MarkUnavailable(string name,string reason){var tweak=tweaks.FirstOrDefault(x=>x.Name==name);if(tweak!=null){tweak.Ready=false;tweak.Read=null;tweak.Write=null;tweak.UnavailableReason=reason;}}
-        string FindNvidiaControlPanel()
-        {
-            try{using(var key=Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\nvcplui.exe")){if(key!=null){string path=Convert.ToString(key.GetValue(null,""));if(File.Exists(path))return path;}}}catch{}
-            string pf=Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),pf86=Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
-            foreach(string path in new[]{Path.Combine(pf,@"NVIDIA Corporation\Control Panel Client\nvcplui.exe"),Path.Combine(pf86,@"NVIDIA Corporation\Control Panel Client\nvcplui.exe"),Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System),"nvcplui.exe")})if(File.Exists(path))return path;
-            try
-            {
-                string appId=Run("powershell.exe","-NoProfile -NonInteractive -Command \"Get-StartApps | Where-Object { $_.AppID -like 'NVIDIACorp.NVIDIAControlPanel_*!*' } | Select-Object -First 1 -ExpandProperty AppID\"",true).Trim();
-                if(appId.StartsWith("NVIDIACorp.NVIDIAControlPanel_",StringComparison.OrdinalIgnoreCase))return @"shell:AppsFolder\"+appId;
-            }catch{}
-            return null;
-        }
-        void RunNvidiaControlPanel(){string path=FindNvidiaControlPanel();if(String.IsNullOrEmpty(path))throw new FileNotFoundException("NVIDIA Control Panel не найдена.");if(path.StartsWith(@"shell:AppsFolder\",StringComparison.OrdinalIgnoreCase))Process.Start("explorer.exe","\""+path+"\"");else Process.Start(path);}
-        bool Is24HourTime(){string format=RegString(@"Control Panel\International","sShortTime",CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern);return format.IndexOf('H')>=0&&format.IndexOf("tt",StringComparison.OrdinalIgnoreCase)<0;}
         bool IsWindowedGameOptimizationEnabled(){string value=RegString(@"Software\Microsoft\DirectX\UserGpuPreferences","DirectXUserGlobalSettings","");return System.Text.RegularExpressions.Regex.IsMatch(value,@"(?:^|;)SwapEffectUpgradeEnable=1(?:;|$)",System.Text.RegularExpressions.RegexOptions.IgnoreCase);}
         void SetWindowedGameOptimization(bool enabled)
         {
             const string path=@"Software\Microsoft\DirectX\UserGpuPreferences",name="DirectXUserGlobalSettings";
             string current=RegString(path,name,"");var parts=current.Split(new[]{';'},StringSplitOptions.RemoveEmptyEntries).Where(x=>!x.TrimStart().StartsWith("SwapEffectUpgradeEnable=",StringComparison.OrdinalIgnoreCase)).ToList();parts.Add("SwapEffectUpgradeEnable="+(enabled?"1":"0"));RegStringSet(path,name,String.Join(";",parts)+";");
         }
-        void SetClockFormat(bool enabled)
-        {
-            const string intl=@"Control Panel\International", backupPath=@"Software\NorthstarOptimizer\Backups\Clock";
-            using(var values=Registry.CurrentUser.CreateSubKey(intl))using(var backup=Registry.CurrentUser.CreateSubKey(backupPath))
-            {
-                if(enabled)
-                {
-                    if(backup.GetValue("sShortTime")==null)backup.SetValue("sShortTime",Convert.ToString(values.GetValue("sShortTime",CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern)),RegistryValueKind.String);
-                    if(backup.GetValue("sTimeFormat")==null)backup.SetValue("sTimeFormat",Convert.ToString(values.GetValue("sTimeFormat",CultureInfo.CurrentCulture.DateTimeFormat.LongTimePattern)),RegistryValueKind.String);
-                    values.SetValue("sShortTime","HH:mm",RegistryValueKind.String);values.SetValue("sTimeFormat","HH:mm:ss",RegistryValueKind.String);
-                }
-                else
-                {
-                    string shortTime=Convert.ToString(backup.GetValue("sShortTime",CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern));string timeFormat=Convert.ToString(backup.GetValue("sTimeFormat",CultureInfo.CurrentCulture.DateTimeFormat.LongTimePattern));
-                    values.SetValue("sShortTime",shortTime,RegistryValueKind.String);values.SetValue("sTimeFormat",timeFormat,RegistryValueKind.String);backup.DeleteValue("sShortTime",false);backup.DeleteValue("sTimeFormat",false);
-                }
-            }
-            BroadcastSettingChange("intl");
-        }
-        [DllImport("user32.dll",CharSet=CharSet.Auto)] static extern IntPtr SendMessageTimeout(IntPtr hWnd,uint msg,IntPtr wParam,string lParam,uint flags,uint timeout,out IntPtr result);
-        void BroadcastSettingChange(string section){IntPtr result;SendMessageTimeout(new IntPtr(0xffff),0x1A,IntPtr.Zero,section,0x0002,1500,out result);}
         void OpenSettings(string uri){Process.Start(new ProcessStartInfo(uri){UseShellExecute=true});}
 
         void ShowPage(string page)
         {
             StopGamingMonitor();
             bool changed=currentPage!=page;
-            currentPage = page; content.Children.Clear(); pageTitle.Text = T(page); pageTitle.Visibility = (page=="Панель"||page=="Твики"||page=="Утилиты"||page=="DNS-менеджер")?Visibility.Collapsed:Visibility.Visible;
+            currentPage = page; content.Children.Clear(); pageTitle.Text = T(page); pageTitle.Visibility = (page=="Панель"||page=="Твики"||page=="Питание"||page=="DNS-менеджер")?Visibility.Collapsed:Visibility.Visible;
             foreach(var entry in navButtons){bool active=entry.Key==page;entry.Value.Background=active?Line:Brushes.Transparent;entry.Value.BorderBrush=active?Accent:Brushes.Transparent;entry.Value.BorderThickness=new Thickness(active?3:0,0,0,0);navLabels[entry.Key].Foreground=active?Accent:Muted;navIcons[entry.Key].Stroke=active?Accent:Muted;}
             switch(page)
             {
                 case "Панель": Dashboard(); break;
                 case "Производительность": PerformancePage(); break;
                 case "Твики": TweaksPage(); break;
-                case "Утилиты": UtilitiesPage(); break;
+                case "Питание": PowerPage(); break;
                 case "Очистка": CleanupPage(); break;
                 case "Точки восстановления": RestorePage(); break;
                 case "DNS-менеджер": DnsPage(); break;
@@ -393,11 +280,11 @@ namespace RaizkinOptimizer
             search.Padding = new Thickness(42,11,15,11); search.VerticalContentAlignment=VerticalAlignment.Center; search.Background = CardBg; search.Foreground=Text; search.BorderBrush = Line; search.BorderThickness=new Thickness(1); search.FontSize=15; search.ToolTip = T("Поиск твиков");searchHint.Text=T("Поиск твиков");content.Children.Add(searchHost);
             var tabs = new WrapPanel { Margin = new Thickness(0,0,0,10) }; content.Children.Add(tabs);
             foreach(string c in categories) { var b=Button(T(c)); b.Padding=new Thickness(15,9,15,9); b.Margin=new Thickness(0,0,8,7); if(c==selectedCategory){b.Background=Accent;b.BorderBrush=Accent;} b.Click+=(s,e)=>{selectedCategory=c;ShowPage("Твики");}; tabs.Children.Add(b); }
-            int connected=tweaks.Count(x=>x.Ready&&x.Read!=null&&x.Write!=null);int actions=tweaks.Count(x=>x.ActionAvailable&&!x.ActionIsShortcut);int helpers=tweaks.Count(x=>x.ActionAvailable&&x.ActionIsShortcut);
+            int connected=tweaks.Count(x=>x.Ready&&x.Read!=null&&x.Write!=null),active=0;
+            foreach(var tweak in tweaks)if(tweak.Ready&&tweak.Read!=null)try{if(tweak.Read())active++;}catch{}
             var summary=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(0,0,0,12)};
-            summary.Children.Add(new TextBlock{Text=T("Готовые переключатели")+": "+connected,Foreground=B("#37C979"),FontSize=12,Margin=new Thickness(2,0,18,0)});
-            summary.Children.Add(new TextBlock{Text=T("Готовые действия")+": "+actions,Foreground=B("#37C979"),FontSize=12,Margin=new Thickness(0,0,18,0)});
-            summary.Children.Add(new TextBlock{Text=T("Ссылки на настройки")+": "+helpers,Foreground=B("#3195FF"),FontSize=12,Margin=new Thickness(0,0,18,0)});
+            summary.Children.Add(new TextBlock{Text=T("Действующие настройки")+": "+connected,Foreground=B("#37C979"),FontSize=12,Margin=new Thickness(2,0,18,0)});
+            summary.Children.Add(new TextBlock{Text=T("Включено")+": "+active,Foreground=Muted,FontSize=12,Margin=new Thickness(0,0,18,0)});
             content.Children.Add(summary);
             var grid=new UniformGrid{Columns=4};currentTweakGrid=grid;content.Children.Add(grid);
             grid.SizeChanged+=(s,e)=>{int columns=Math.Max(1,Math.Min(4,(int)(e.NewSize.Width/255)));if(grid.Columns!=columns)grid.Columns=columns;};
@@ -412,7 +299,7 @@ namespace RaizkinOptimizer
                 var card=Card();card.CornerRadius=new CornerRadius(13);card.Padding=new Thickness(18);card.Margin=new Thickness(0,0,12,12);card.MinHeight=208;
                 var layout=new Grid();layout.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});layout.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});layout.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});layout.RowDefinitions.Add(new RowDefinition());
                 var header=new DockPanel{LastChildFill=false};
-                bool toggle=t.Ready&&t.Read!=null&&t.Write!=null;bool helper=t.ActionAvailable&&t.RunAction!=null;
+                bool toggle=t.Ready&&t.Read!=null&&t.Write!=null;
                 bool active=false;if(toggle)try{active=t.Read();}catch{continue;}
                 var category=CategoryMark(t.Category);
                 DockPanel.SetDock(category,Dock.Left);header.Children.Add(category);
@@ -427,9 +314,8 @@ namespace RaizkinOptimizer
                 }
                 Grid.SetRow(header,0);layout.Children.Add(header);
                 var name=new TextBlock{Text=T(t.Name),FontSize=15,FontWeight=FontWeights.SemiBold,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,12,0,0)};Grid.SetRow(name,1);layout.Children.Add(name);
-                string cardDescription=T(t.Description);if(!t.Ready&&!helper&&!String.IsNullOrWhiteSpace(t.UnavailableReason))cardDescription+="\n"+T(t.UnavailableReason);
+                string cardDescription=T(t.Description);if(!t.Ready&&!String.IsNullOrWhiteSpace(t.UnavailableReason))cardDescription+="\n"+T(t.UnavailableReason);
                 var desc=new TextBlock{Text=cardDescription,Foreground=Muted,FontSize=13,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,0)};Grid.SetRow(desc,2);layout.Children.Add(desc);
-                if(helper){var open=ButtonAction(t.ActionIsShortcut?"Открыть":t.ActionLabel,()=>{try{t.RunAction();if(t.ActionIsShortcut)status.Text=T("Открыто")+": "+T(t.Name);}catch(Exception ex){Message(T("Ошибка")+": "+ex.Message);}});open.Padding=new Thickness(9,5,9,5);open.FontSize=11;open.Margin=new Thickness(0);open.ToolTip=T(t.ActionLabel);DockPanel.SetDock(open,Dock.Right);header.Children.Add(open);}
                 card.Child=layout;grid.Children.Add(card);
             }
         }
@@ -466,41 +352,32 @@ namespace RaizkinOptimizer
         bool ChangeTweak(Tweak t,bool value)
         {
             if(!Confirm(T(value?"Включить твик":"Отключить твик")+": «"+T(t.Name)+"»?"))return false;
-            try { t.Write(value); bool actual=t.Read(); if(actual!=value)throw new InvalidOperationException("Windows не подтвердил изменение. Проверь права администратора и повтори."); string note=t.RequiresRestart?" · "+T("Настройка записана. Перезагрузи компьютер, чтобы применить её."):t.RequiresExplorerRestart?" · "+T("Параметр записан в Windows. Перезапусти Проводник, чтобы увидеть изменение."):!String.IsNullOrWhiteSpace(t.RestartNote)?" · "+T(t.RestartNote):""; status.Text=(value?"✓ "+T("Включено"):"○ "+T("Выключено"))+": "+T(t.Name)+note; status.Foreground=value?B("#37C979"):Muted; return true; }
+            try { t.Write(value); bool actual=t.Read(); if(actual!=value)throw new InvalidOperationException("Windows не подтвердил изменение. Проверь права администратора и повтори."); string note=t.RequiresRestart?" · "+T("Настройка записана. Перезагрузи компьютер, чтобы применить её."):!String.IsNullOrWhiteSpace(t.RestartNote)?" · "+T(t.RestartNote):""; status.Text=(value?"✓ "+T("Включено"):"○ "+T("Выключено"))+": "+T(t.Name)+note; status.Foreground=value?B("#37C979"):Muted; return true; }
             catch(Exception ex) { Message(T("Не удалось применить настройку.")+"\n\n"+ex.Message); return false; }
         }
 
-        void UtilitiesPage()
+        void PowerPage()
         {
-            UtilityRow("Очистка диска","Освободи место, удалив временные файлы.",ButtonAction("Очистить сейчас",CleanupTemp));
-            UtilityRow("Контроль памяти","Автоматически освобождает место от ненужных файлов.",ButtonAction("Открыть",()=>OpenSettings("ms-settings:storagesense")));
-            UtilityRow("Сведения о системе","Посмотреть сведения о системе.",ButtonAction("Просмотреть",()=>Message(Environment.MachineName+"\n"+Environment.OSVersion+"\n"+Environment.ProcessorCount+" "+T("Логические ядра"))));
-            var fast=tweaks.FirstOrDefault(x=>x.Name=="Отключить быстрый запуск");
-            if(fast!=null&&fast.Ready)UtilityRow("Быстрый запуск","Настройка быстрого запуска Windows.",UtilityToggle(fast,true));
-            string[] planKeys={"Balanced","High performance","Power saver","Ultimate Performance"};var plans=new ComboBox{Width=220,Padding=new Thickness(8),Background=Bg,Foreground=Text,BorderBrush=Line}; foreach(string p in planKeys)plans.Items.Add(T(PowerPlanLabel(p))); plans.SelectedIndex=GetActivePlanIndex();
-            var apply=ButtonAction("Применить",()=>{if(plans.SelectedIndex>=0)SetPowerPlan(planKeys[plans.SelectedIndex]);});var powerRight=new StackPanel{Orientation=Orientation.Horizontal,VerticalAlignment=VerticalAlignment.Center};powerRight.Children.Add(plans);powerRight.Children.Add(apply);UtilityRow("План питания","Выбери режим питания и производительности Windows.",powerRight);
-            UtilityRow("Обновления Windows","Открывает параметры обновлений Windows.",ButtonAction("Открыть",()=>OpenSettings("ms-settings:windowsupdate")));
-            UtilityRow("Параметры графики","Открывает параметры графики Windows.",ButtonAction("Открыть",()=>OpenSettings("ms-settings:display-advancedgraphics")));
-            UtilityRow("Очистка кеша DNS","Исправляет некоторые проблемы соединения очисткой DNS-кэша.",ButtonAction("Очистить",()=>{Run("ipconfig.exe","/flushdns",true);status.Text=T("DNS-кэш очищен.");}));
-            UtilityRow("Перезапуск звука","Перезапускает Windows Audio.",ButtonAction("Перезапустить",()=>{if(Confirm("Перезапустить службу Windows Audio?")){RunElevated("powershell.exe","-NoProfile -NonInteractive -Command \"try { Restart-Service -Name Audiosrv -Force -ErrorAction Stop; exit 0 } catch { exit 1 }\"");status.Text=T("Аудиослужба перезапущена.");}}));
-            UtilityRow("Сброс сети","Открывает параметры сброса сети Windows.",ButtonAction("Открыть",()=>OpenSettings("ms-settings:network-advancedsettings")));
+            var card=Card();var stack=new StackPanel();
+            stack.Children.Add(new TextBlock{Text=T("План питания"),FontSize=20,FontWeight=FontWeights.SemiBold});
+            stack.Children.Add(new TextBlock{Text=T("Выбери режим питания Windows. Максимальная производительность может увеличить энергопотребление и не гарантирует больше FPS."),Foreground=Muted,Margin=new Thickness(0,5,0,14),TextWrapping=TextWrapping.Wrap});
+            string schemes=Run("powercfg.exe","/list",true);string[] ids={"381b4222-f694-41f0-9685-ff5bb260df2e","8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c","a1841308-3541-4fab-bc81-f71556f20b4a"};string[] standard={"Balanced","High performance","Power saver"};
+            var planKeys=new List<string>();var plans=new ComboBox{Width=260,Padding=new Thickness(8),Background=Bg,Foreground=Text,BorderBrush=Line};
+            string activeGuid=GetActivePlanGuid();int selected=-1;
+            for(int i=0;i<ids.Length;i++)if(schemes.IndexOf(ids[i],StringComparison.OrdinalIgnoreCase)>=0){if(String.Equals(activeGuid,ids[i],StringComparison.OrdinalIgnoreCase))selected=planKeys.Count;planKeys.Add(standard[i]);}
+            string ultimateGuid=FindUltimatePlanGuid(schemes);
+            if(String.Equals(activeGuid,Ultimate,StringComparison.OrdinalIgnoreCase)||(!String.IsNullOrEmpty(ultimateGuid)&&String.Equals(activeGuid,ultimateGuid,StringComparison.OrdinalIgnoreCase)))selected=planKeys.Count;
+            planKeys.Add("Ultimate Performance");
+            foreach(string plan in planKeys)plans.Items.Add(T(PowerPlanLabel(plan)));
+            plans.SelectedIndex=selected>=0?selected:0;
+            var apply=ButtonAction("Применить план",()=>{if(plans.SelectedIndex>=0)SetPowerPlan(planKeys[plans.SelectedIndex]);});
+            var row=new WrapPanel{VerticalAlignment=VerticalAlignment.Center};row.Children.Add(plans);row.Children.Add(apply);stack.Children.Add(row);
+            card.Child=stack;content.Children.Add(card);
         }
 
-        CheckBox UtilityToggle(Tweak tweak,bool inverse)
-        {
-            var check=new CheckBox{IsChecked=inverse?!tweak.Read():tweak.Read(),Foreground=Text,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(8)};
-            System.Windows.Automation.AutomationProperties.SetName(check,T(tweak.Name));AnimateCheck(check);
-            check.Click+=(s,e)=>{
-                bool desired=inverse?check.IsChecked!=true:check.IsChecked==true;
-                ChangeTweak(tweak,desired);
-                check.IsChecked=inverse?!tweak.Read():tweak.Read();
-            };
-            return check;
-        }
         Button ButtonAction(string label,Action action){var b=Button(label);b.Background=Accent;b.BorderBrush=Accent;b.FontWeight=FontWeights.SemiBold;b.Margin=new Thickness(6,0,0,0);b.Click+=(s,e)=>{try{action();}catch(Exception ex){Message(T("Ошибка")+": "+ex.Message);}};return b;}
-        void UtilityRow(string title,string description,FrameworkElement right){var card=Card();var grid=new Grid();grid.ColumnDefinitions.Add(new ColumnDefinition());grid.ColumnDefinitions.Add(new ColumnDefinition{Width=GridLength.Auto});var copy=new StackPanel{VerticalAlignment=VerticalAlignment.Center};copy.Children.Add(new TextBlock{Text=T(title),FontSize=16,FontWeight=FontWeights.SemiBold});copy.Children.Add(new TextBlock{Text=T(description),Foreground=Muted,Margin=new Thickness(0,4,12,0),TextWrapping=TextWrapping.Wrap});grid.Children.Add(copy);Grid.SetColumn(right,1);right.VerticalAlignment=VerticalAlignment.Center;grid.Children.Add(right);card.Padding=new Thickness(16);card.MinHeight=62;card.Child=grid;content.Children.Add(card);}
 
-        void RestorePage(){ Action("Создать точку восстановления", "Создаёт точку через Windows System Restore.", CreateRestorePoint); Action("Открыть восстановление системы", "Открывает системное окно восстановления.", ()=>Process.Start("rstrui.exe")); Info("Удаление точек", "Массовое удаление точек восстановления не добавлено."); }
+        void RestorePage(){ Action("Создать точку восстановления", "Создаёт точку через Windows System Restore.", CreateRestorePoint); Action("Открыть восстановление системы", "Открывает системное окно восстановления.", ()=>Process.Start("rstrui.exe")); }
         void CreateRestorePoint(){ if(!Confirm("Создать точку восстановления Windows?"))return; RunElevated("powershell.exe","-NoProfile -NonInteractive -Command \"try { Checkpoint-Computer -Description 'Raizkin Optimizer' -RestorePointType MODIFY_SETTINGS -ErrorAction Stop; exit 0 } catch { exit 1 }\""); Message("Windows завершила запрос на создание точки восстановления."); }
 
         void DnsPage()
