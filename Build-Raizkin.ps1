@@ -6,7 +6,7 @@ $core = Get-ChildItem (Join-Path $env:WINDIR 'Microsoft.NET\assembly\GAC_64\Pres
 $base = Get-ChildItem (Join-Path $gac 'WindowsBase') -Filter WindowsBase.dll -Recurse | Select-Object -First 1 -ExpandProperty FullName
 $presentation = Join-Path $framework 'WPF\PresentationFramework.dll'
 $xaml = Get-ChildItem (Join-Path $gac 'System.Xaml') -Filter System.Xaml.dll -Recurse | Select-Object -First 1 -ExpandProperty FullName
-$output = Join-Path $PSScriptRoot 'RaizkinOptimizer-v1.2.exe'
+$output = Join-Path $PSScriptRoot 'RaizkinOptimizer-v1.2.1.exe'
 $manifest = Join-Path $PSScriptRoot 'RaizkinOptimizer.manifest'
 $icon = Join-Path $PSScriptRoot 'Raizkin.ico'
 if (!(Test-Path -LiteralPath $icon)) { & (Join-Path $PSScriptRoot 'Build-Icon.ps1') }

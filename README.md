@@ -10,10 +10,10 @@
 
 ## Русский
 
-Raizkin Optimizer — настольная утилита для Windows с игровыми переключателями, выбором плана питания и базовыми инструментами обслуживания.
+Raizkin Optimizer — настольная утилита для Windows с игровыми переключателями, настройками панели задач и оформления, выбором плана питания и инструментами обслуживания.
 
 - **Панель** — информация о процессоре, видеокарте, памяти и накопителях.
-- **Твики** — только игровые настройки: Game Mode, запись клипов, мышь, оконные игры и HAGS.
+- **Твики** — игровые настройки Windows, панель задач, меню Проводника и формат времени. Для поддерживаемых настроек показано фактическое состояние.
 - **Питание** — выбор доступной схемы Windows, включая Ultimate Performance.
 - **Очистка** — выбор файлов для удаления и отчёт об освобождённом месте.
 - **Инструменты** — DNS и точки восстановления Windows.
@@ -23,10 +23,10 @@ Raizkin Optimizer — настольная утилита для Windows с иг
 
 ## English
 
-Raizkin Optimizer is a Windows desktop utility with focused gaming controls, power plans and core maintenance tools.
+Raizkin Optimizer is a Windows desktop utility with gaming controls, taskbar and Explorer options, power plans and core maintenance tools.
 
 - **Dashboard** — processor, graphics, memory and storage information.
-- **Tweaks** — focused gaming controls for Game Mode, clip capture, mouse input, windowed games and HAGS.
+- **Tweaks** — working Windows gaming controls plus taskbar, Explorer menu and clock settings. Supported options show their current state and can be reverted.
 - **Power** — select an available Windows power plan, including Ultimate Performance.
 - **Cleanup** — select files to remove and see how much space was freed.
 - **Tools** — DNS and Windows restore points.
@@ -36,10 +36,10 @@ Raizkin Optimizer is a Windows desktop utility with focused gaming controls, pow
 
 ## Українська
 
-Raizkin Optimizer — настільна утиліта Windows з ігровими перемикачами, вибором плану живлення та основними засобами обслуговування.
+Raizkin Optimizer — настільна утиліта Windows з ігровими перемикачами, налаштуваннями панелі завдань і Провідника, вибором плану живлення та основними засобами обслуговування.
 
 - **Панель** — інформація про процесор, відеокарту, пам’ять і накопичувачі.
-- **Твіки** — лише ігрові налаштування: Game Mode, запис кліпів, миша, ігри у вікні та HAGS.
+- **Твіки** — ігрові налаштування Windows, панель завдань, меню Провідника й формат часу. Підтримувані налаштування показують стан і можуть бути скасовані.
 - **Живлення** — вибір доступного плану Windows, зокрема Ultimate Performance.
 - **Очищення** — вибір файлів для видалення та звіт про звільнене місце.
 - **Інструменти** — DNS і точки відновлення Windows.
@@ -53,4 +53,4 @@ Raizkin Optimizer — настільна утиліта Windows з ігрови�
 
 Windows · .NET Framework 4.x · WPF
 
-Run **Build-Raizkin.ps1** in PowerShell from the project folder. The script produces **RaizkinOptimizer-v1.2.exe** beside the sources. **Build-Icon.ps1** generates the application icon and logo.
+Run **Build-Raizkin.ps1** in PowerShell from the project folder. The script produces **RaizkinOptimizer-v1.2.1.exe** beside the sources. **Build-Icon.ps1** generates the application icon and logo.

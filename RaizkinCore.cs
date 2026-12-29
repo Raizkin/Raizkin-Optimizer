@@ -61,7 +61,7 @@ namespace RaizkinOptimizer
         readonly Dictionary<string,string[]> translations = new Dictionary<string,string[]>();
         Button languageButton;
         TextBlock profileSubtitle;
-        readonly string[] categories = { "Все", "Игры", "Видеокарта" };
+        readonly string[] categories = { "Все", "Общее", "Внешний вид", "Игры", "Видеокарта" };
         string selectedCategory = "Все", currentPage = "Панель", theme = "Тёмная", language="RU";
         readonly List<Tweak> tweaks = new List<Tweak>();
         readonly string gameDvr = @"Software\Microsoft\Windows\CurrentVersion\GameDVR";
@@ -92,6 +92,9 @@ namespace RaizkinOptimizer
             AddT("Все","All","Усі"); AddT("Общее","General","Загальне"); AddT("Внешний вид","Appearance","Зовнішній вигляд"); AddT("Производительность","Performance","Продуктивність"); AddT("Приватность","Privacy","Приватність"); AddT("Игры","Games","Ігри"); AddT("Сеть","Network","Мережа"); AddT("Видеокарта","GPU","Відеокарта");
             AddT("Действующие настройки","Available controls","Доступні налаштування");
             AddT("Выбери режим питания Windows. Максимальная производительность может увеличить энергопотребление и не гарантирует больше FPS.","Choose a Windows power plan. Maximum performance can use more power and does not guarantee higher FPS.","Виберіть план живлення Windows. Максимальна продуктивність може збільшити споживання енергії та не гарантує більше FPS.");
+            AddT("Перезапусти Проводник, чтобы применить изменение.","Restart File Explorer to apply this change.","Перезапустіть Провідник, щоб застосувати зміну.");
+            AddT("Нужна Windows 11.","Requires Windows 11.","Потрібна Windows 11.");
+            AddT("Нужна Windows 11 версии 23H2 или новее.","Requires Windows 11 version 23H2 or later.","Потрібна Windows 11 версії 23H2 або новішої.");
             AddT("Отключить запись Xbox Game Bar","Disable Xbox Game Bar recording","Вимкнути запис Xbox Game Bar"); AddT("Выключает запись игровых клипов для текущего пользователя.","Turns off game clip recording for the current user.","Вимикає запис ігрових кліпів для поточного користувача.");
             AddT("Удалить Xbox Game Bar","Remove Xbox Game Bar","Видалити Xbox Game Bar");
             AddT("Удаляет Xbox Game Bar для текущего пользователя. Для установки открой Microsoft Store.","Removes Xbox Game Bar for the current user. Open Microsoft Store to reinstall it.","Видаляє Xbox Game Bar для поточного користувача. Для встановлення відкрийте Microsoft Store.");
@@ -214,9 +217,17 @@ namespace RaizkinOptimizer
         {
             tweaks.Clear();
             tweaks.Add(new Tweak { Name="Отключить запись Xbox Game Bar", Description="Отключает фоновую запись игровых клипов. Оверлей Game Bar останется доступен.", Category="Игры", Ready=true, Read=()=>RegInt(gameDvr,"AppCaptureEnabled",1)==0, Write=v=>{ RegSet(gameDvr,"AppCaptureEnabled",v?0:1); RegSet(gameConfig,"GameDVR_Enabled",v?0:1); } });
+            tweaks.Add(new Tweak { Name="Тёмная тема Windows", Description="Переключает тему приложений и интерфейса Windows.", Category="Внешний вид", Ready=true, Read=()=>RegInt(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize","AppsUseLightTheme",1)==0&&RegInt(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize","SystemUsesLightTheme",1)==0, Write=v=>{RegSet(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize","AppsUseLightTheme",v?0:1);RegSet(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize","SystemUsesLightTheme",v?0:1);BroadcastSettingChange("ImmersiveColorSet");} });
+            tweaks.Add(new Tweak { Name="Панель задач слева", Description="Выравнивает значки панели задач слева в Windows 11.", Category="Внешний вид", Ready=true, Read=()=>RegInt(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced","TaskbarAl",1)==0, Write=v=>RegSet(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced","TaskbarAl",v?0:1), RestartNote="Перезапусти Проводник, чтобы применить изменение." });
+            tweaks.Add(new Tweak { Name="24-часовой формат", Description="Переключает часы Windows на 24-часовой формат и сохраняет прежний формат для отката.", Category="Общее", Ready=true, Read=()=>Is24HourTime(), Write=v=>SetClockFormat(v) });
             tweaks.Add(new Tweak { Name="Игровой режим", Description="Включает игровой режим Windows. Он может ограничить фоновые задачи; прирост зависит от системы.", Category="Игры", Ready=true, Read=()=>RegInt(@"Software\Microsoft\GameBar","AutoGameModeEnabled",0)!=0, Write=v=>{RegSet(@"Software\Microsoft\GameBar","AutoGameModeEnabled",v?1:0);RegSet(@"Software\Microsoft\GameBar","AllowAutoGameMode",v?1:0);} });
             tweaks.Add(new Tweak { Name="Отключить ускорение мыши", Description="Отключает ускорение указателя Windows для более одинакового движения мыши. Игры с raw input могут не измениться.", Category="Игры", Ready=true, Read=()=>RegString(@"Control Panel\Mouse","MouseSpeed","1")=="0", Write=v=>{RegStringSet(@"Control Panel\Mouse","MouseSpeed",v?"0":"1");RegStringSet(@"Control Panel\Mouse","MouseThreshold1",v?"0":"6");RegStringSet(@"Control Panel\Mouse","MouseThreshold2",v?"0":"10");} });
+            tweaks.Add(new Tweak { Name="Завершить задачу в меню", Description="Добавляет команду «Завершить задачу» в меню панели задач Windows 11.", Category="Внешний вид", Ready=true, Read=()=>RegInt(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\TaskbarDeveloperSettings","TaskbarEndTask",0)!=0, Write=v=>RegSet(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\TaskbarDeveloperSettings","TaskbarEndTask",v?1:0), RestartNote="Перезапусти Проводник, чтобы применить изменение." });
             tweaks.Add(new Tweak { Name="Оптимизация оконных игр", Description="Включает оптимизацию совместимых игр DirectX 10/11 в оконном и безрамочном режиме. Перезапусти игру после изменения.", Category="Игры", Ready=true, Read=()=>IsWindowedGameOptimizationEnabled(), Write=v=>SetWindowedGameOptimization(v), RestartNote="Перезапусти игру, чтобы применить изменение." });
+            tweaks.Add(new Tweak { Name="Скрыть виджеты", Description="Скрывает кнопку виджетов на панели задач Windows 11.", Category="Внешний вид", Ready=true, Read=()=>RegInt(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced","TaskbarDa",1)==0, Write=v=>RegSet(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced","TaskbarDa",v?0:1), RestartNote="Перезапусти Проводник, чтобы применить изменение." });
+            tweaks.Add(new Tweak { Name="Убрать задержку меню", Description="Убирает задержку открытия меню Windows. Исходное значение сохраняется для отката.", Category="Внешний вид", Ready=true, Read=()=>RegString(@"Control Panel\Desktop","MenuShowDelay","400")=="0", Write=v=>SetMenuDelay(v) });
+            tweaks.Add(new Tweak { Name="Старое контекстное меню", Description="Возвращает компактное контекстное меню Windows 10 в Проводнике Windows 11.", Category="Внешний вид", Ready=true, Read=()=>HasClassicContextMenu(), Write=v=>SetClassicContextMenu(v), RestartNote="Перезапусти Проводник, чтобы применить изменение." });
+            tweaks.Add(new Tweak { Name="Показывать секунды", Description="Показывает секунды рядом с часами на панели задач.", Category="Внешний вид", Ready=true, Read=()=>RegInt(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced","ShowSecondsInSystemClock",0)!=0, Write=v=>RegSet(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced","ShowSecondsInSystemClock",v?1:0), RestartNote="Перезапусти Проводник, чтобы применить изменение." });
             tweaks.Add(new Tweak { Name="Включить HAGS", Description="Включает аппаратное планирование GPU на совместимом оборудовании. Может не повысить FPS; для применения нужна перезагрузка.", Category="Видеокарта", Ready=true, Read=()=>MachineInt(@"SYSTEM\CurrentControlSet\Control\GraphicsDrivers","HwSchMode",1)==2, Write=v=>SetMachineInt(@"SYSTEM\CurrentControlSet\Control\GraphicsDrivers","HwSchMode",v?2:1), RequiresRestart=true });
             ImproveTweakDescriptions();
             MarkUnsupportedWindowsTweaks();
@@ -226,6 +237,8 @@ namespace RaizkinOptimizer
         {
             int build=GetWindowsBuild();
             if(build<22000)MarkUnavailable("Оптимизация оконных игр","Нужна Windows 11.");
+            if(build<22000)foreach(string name in new[]{"Панель задач слева","Завершить задачу в меню","Скрыть виджеты","Старое контекстное меню"})MarkUnavailable(name,"Нужна Windows 11.");
+            if(build<22631)MarkUnavailable("Завершить задачу в меню","Нужна Windows 11 версии 23H2 или новее.");
             if(build<19041)MarkUnavailable("Включить HAGS","Функция недоступна на этой версии Windows.");
         }
         int GetWindowsBuild(){try{using(var key=Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion")){int build;if(key!=null&&Int32.TryParse(Convert.ToString(key.GetValue("CurrentBuildNumber","0")),out build))return build;}}catch{}return Environment.OSVersion.Version.Build;}
@@ -236,6 +249,58 @@ namespace RaizkinOptimizer
             const string path=@"Software\Microsoft\DirectX\UserGpuPreferences",name="DirectXUserGlobalSettings";
             string current=RegString(path,name,"");var parts=current.Split(new[]{';'},StringSplitOptions.RemoveEmptyEntries).Where(x=>!x.TrimStart().StartsWith("SwapEffectUpgradeEnable=",StringComparison.OrdinalIgnoreCase)).ToList();parts.Add("SwapEffectUpgradeEnable="+(enabled?"1":"0"));RegStringSet(path,name,String.Join(";",parts)+";");
         }
+        static readonly string ClockBackupPath = @"Software\NorthstarOptimizer\Backups\Clock";
+        bool Is24HourTime(){string format=RegString(@"Control Panel\International","sShortTime",CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern);return format.IndexOf('H')>=0&&format.IndexOf("tt",StringComparison.OrdinalIgnoreCase)<0;}
+        void SetClockFormat(bool enabled)
+        {
+            const string path=@"Control Panel\International";
+            using(var values=Registry.CurrentUser.CreateSubKey(path))using(var backup=Registry.CurrentUser.CreateSubKey(ClockBackupPath))
+            {
+                if(enabled)
+                {
+                    if(backup.GetValue("sShortTime")==null)backup.SetValue("sShortTime",Convert.ToString(values.GetValue("sShortTime",CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern)),RegistryValueKind.String);
+                    if(backup.GetValue("sTimeFormat")==null)backup.SetValue("sTimeFormat",Convert.ToString(values.GetValue("sTimeFormat",CultureInfo.CurrentCulture.DateTimeFormat.LongTimePattern)),RegistryValueKind.String);
+                    values.SetValue("sShortTime","HH:mm",RegistryValueKind.String);values.SetValue("sTimeFormat","HH:mm:ss",RegistryValueKind.String);
+                }
+                else
+                {
+                    string shortTime=Convert.ToString(backup.GetValue("sShortTime",CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern));
+                    string timeFormat=Convert.ToString(backup.GetValue("sTimeFormat",CultureInfo.CurrentCulture.DateTimeFormat.LongTimePattern));
+                    values.SetValue("sShortTime",shortTime,RegistryValueKind.String);values.SetValue("sTimeFormat",timeFormat,RegistryValueKind.String);
+                    backup.DeleteValue("sShortTime",false);backup.DeleteValue("sTimeFormat",false);
+                }
+            }
+            BroadcastSettingChange("intl");
+        }
+        const string MenuDelayBackupPath=@"Software\NorthstarOptimizer\Backups\MenuDelay";
+        void SetMenuDelay(bool enabled)
+        {
+            const string path=@"Control Panel\Desktop";
+            using(var values=Registry.CurrentUser.CreateSubKey(path))using(var backup=Registry.CurrentUser.CreateSubKey(MenuDelayBackupPath))
+            {
+                if(enabled)
+                {
+                    if(backup.GetValue("MenuShowDelay")==null)backup.SetValue("MenuShowDelay",Convert.ToString(values.GetValue("MenuShowDelay","400")),RegistryValueKind.String);
+                    values.SetValue("MenuShowDelay","0",RegistryValueKind.String);
+                }
+                else
+                {
+                    string previous=Convert.ToString(backup.GetValue("MenuShowDelay","400"));
+                    values.SetValue("MenuShowDelay",previous,RegistryValueKind.String);backup.DeleteValue("MenuShowDelay",false);
+                }
+            }
+            BroadcastSettingChange(path);
+        }
+        const string ClassicContextMenuPath=@"Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32";
+        bool HasClassicContextMenu(){using(var key=Registry.CurrentUser.OpenSubKey(ClassicContextMenuPath))return key!=null;}
+        void SetClassicContextMenu(bool enabled)
+        {
+            const string parent=@"Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}";
+            if(enabled){using(var key=Registry.CurrentUser.CreateSubKey(ClassicContextMenuPath)){key.SetValue("","",RegistryValueKind.String);}}
+            else Registry.CurrentUser.DeleteSubKeyTree(parent,false);
+        }
+        [DllImport("user32.dll",CharSet=CharSet.Auto)] static extern IntPtr SendMessageTimeout(IntPtr hWnd,uint msg,IntPtr wParam,string lParam,uint flags,uint timeout,out IntPtr result);
+        void BroadcastSettingChange(string section){IntPtr result;SendMessageTimeout(new IntPtr(0xffff),0x1A,IntPtr.Zero,section,0x0002,1500,out result);}
         void OpenSettings(string uri){Process.Start(new ProcessStartInfo(uri){UseShellExecute=true});}
 
         void ShowPage(string page)
